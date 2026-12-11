@@ -1,0 +1,23 @@
+package com.seanglay.miniassetregister.repository;
+
+import com.seanglay.miniassetregister.model.RefreshToken;
+import jakarta.persistence.LockModeType;
+import java.time.Instant;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+
+public interface RefreshTokenRepository extends JpaRepository<RefreshToken, UUID> {
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<RefreshToken> findByToken(String token);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("""
+            update RefreshToken t set t.revokedAt = :now, t.updatedAt = :now
+            where t.familyId = :familyId and t.revokedAt is null""")
+    int revokeFamily(UUID familyId, Instant now);
+}

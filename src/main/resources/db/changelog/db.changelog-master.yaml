@@ -1,0 +1,65 @@
+databaseChangeLog:
+  - changeSet:
+      id: 1-create-users
+      author: seanglay
+      changes:
+        - createTable:
+            tableName: users
+            columns:
+              - column: { name: id, type: uuid, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: email, type: varchar(255), constraints: { nullable: false, unique: true, uniqueConstraintName: uk_users_email } }
+              - column: { name: password, type: varchar(255), constraints: { nullable: false } }
+              - column: { name: created_at, type: timestamptz, constraints: { nullable: false } }
+              - column: { name: updated_at, type: timestamptz, constraints: { nullable: false } }
+  - changeSet:
+      id: 2-create-refresh-tokens
+      author: seanglay
+      changes:
+        - createTable:
+            tableName: refresh_tokens
+            columns:
+              - column: { name: id, type: uuid, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: user_id, type: uuid, constraints: { nullable: false, foreignKeyName: fk_refresh_tokens_user, referencedTableName: users, referencedColumnNames: id, deleteCascade: true } }
+              - column: { name: token, type: varchar(64), constraints: { nullable: false, unique: true, uniqueConstraintName: uk_refresh_tokens_token } }
+              - column: { name: family_id, type: uuid, constraints: { nullable: false } }
+              - column: { name: expires_at, type: timestamptz, constraints: { nullable: false } }
+              - column: { name: revoked_at, type: timestamptz }
+              - column: { name: created_at, type: timestamptz, constraints: { nullable: false } }
+              - column: { name: updated_at, type: timestamptz, constraints: { nullable: false } }
+        - createIndex:
+            tableName: refresh_tokens
+            indexName: idx_refresh_tokens_user_id
+            columns:
+              - column: { name: user_id }
+        - createIndex:
+            tableName: refresh_tokens
+            indexName: idx_refresh_tokens_family_id
+            columns:
+              - column: { name: family_id }
+  - changeSet:
+      id: 3-create-audit-schema
+      author: seanglay
+      changes:
+        - sql:
+            sql: CREATE SCHEMA IF NOT EXISTS audit
+        - createSequence:
+            schemaName: audit
+            sequenceName: revinfo_seq
+            startValue: 1
+            incrementBy: 1
+        - createTable:
+            schemaName: audit
+            tableName: revinfo
+            columns:
+              - column: { name: rev, type: bigint, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: revtstmp, type: timestamptz, constraints: { nullable: false } }
+        - createTable:
+            schemaName: audit
+            tableName: users_aud
+            columns:
+              - column: { name: id, type: uuid, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: rev, type: bigint, constraints: { primaryKey: true, nullable: false, foreignKeyName: fk_users_aud_revinfo, referencedTableSchemaName: audit, referencedTableName: revinfo, referencedColumnNames: rev } }
+              - column: { name: revtype, type: smallint }
+              - column: { name: email, type: varchar(255) }
+              - column: { name: created_at, type: timestamptz }
+              - column: { name: updated_at, type: timestamptz }
