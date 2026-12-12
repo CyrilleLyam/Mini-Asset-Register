@@ -1,9 +1,20 @@
 spring:
   application:
     name: mini-asset-register
+  datasource:
+    url: jdbc:postgresql://localhost:${DB_PORT}/${DB_NAME}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+    hikari:
+      pool-name: ${spring.application.name}
+      maximum-pool-size: 10
+      minimum-idle: 10
+      connection-timeout: 10000
+      max-lifetime: 1800000
   jackson:
     property-naming-strategy: SNAKE_CASE
   jpa:
+    open-in-view: false
     hibernate:
       ddl-auto: validate
     properties:
