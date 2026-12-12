@@ -15,6 +15,7 @@ import com.seanglay.miniassetregister.model.AssetCategory;
 import com.seanglay.miniassetregister.model.AuditAction;
 import com.seanglay.miniassetregister.model.Institution;
 import com.seanglay.miniassetregister.repository.AssetCategoryRepository;
+import com.seanglay.miniassetregister.repository.AssetFileRepository;
 import com.seanglay.miniassetregister.repository.AssetRepository;
 import com.seanglay.miniassetregister.repository.AssetSpecifications;
 import com.seanglay.miniassetregister.repository.ChangeRequestRepository;
@@ -49,6 +50,7 @@ public class AssetServiceImpl implements AssetService {
     private final ChangeRequestRepository requests;
     private final AuditLogService auditLog;
     private final ExcelWriter excel;
+    private final AssetFileRepository files;
 
     @Override
     public List<AssetCategoryResponse> categories() {
@@ -103,6 +105,9 @@ public class AssetServiceImpl implements AssetService {
         Asset asset = findEditable(id, institutionId);
         if (requests.existsByAssetId(id)) {
             throw new GenericException(ErrorCode.CONFLICT, "An asset with requests can't be deleted");
+        }
+        if (files.existsByAssetId(id)) {
+            throw new GenericException(ErrorCode.CONFLICT, "Delete the asset's files first");
         }
         AssetResponse before = mapper.toResponse(asset);
         assets.delete(asset);

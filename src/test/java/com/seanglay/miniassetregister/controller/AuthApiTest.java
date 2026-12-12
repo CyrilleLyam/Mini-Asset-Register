@@ -24,6 +24,7 @@ import com.seanglay.miniassetregister.model.User;
 import com.seanglay.miniassetregister.security.SecurityConfig;
 import com.seanglay.miniassetregister.security.TestTokens;
 import com.seanglay.miniassetregister.security.TokenService;
+import com.seanglay.miniassetregister.service.AssetFileService;
 import com.seanglay.miniassetregister.service.AssetService;
 import com.seanglay.miniassetregister.service.AuditLogService;
 import com.seanglay.miniassetregister.service.AuthService;
@@ -71,6 +72,9 @@ class AuthApiTest {
 
     @MockitoBean
     private AssetService assetService;
+
+    @MockitoBean
+    private AssetFileService assetFileService;
 
     @MockitoBean
     private ReportService reportService;

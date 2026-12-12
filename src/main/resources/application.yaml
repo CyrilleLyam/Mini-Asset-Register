@@ -11,6 +11,10 @@ spring:
       minimum-idle: 10
       connection-timeout: 10000
       max-lifetime: 1800000
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 11MB
   jackson:
     property-naming-strategy: SNAKE_CASE
   jpa:
@@ -27,6 +31,8 @@ spring:
             default_schema: audit
 
 app:
+  files:
+    directory: uploads
   security:
     token:
       secret: ${JWT_SECRET}

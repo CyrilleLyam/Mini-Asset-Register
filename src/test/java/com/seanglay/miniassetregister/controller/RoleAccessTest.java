@@ -7,6 +7,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -21,6 +22,7 @@ import com.seanglay.miniassetregister.model.User;
 import com.seanglay.miniassetregister.security.SecurityConfig;
 import com.seanglay.miniassetregister.security.TestTokens;
 import com.seanglay.miniassetregister.security.TokenService;
+import com.seanglay.miniassetregister.service.AssetFileService;
 import com.seanglay.miniassetregister.service.AssetService;
 import com.seanglay.miniassetregister.service.AuditLogService;
 import com.seanglay.miniassetregister.service.AuthService;
@@ -43,6 +45,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -85,6 +88,9 @@ class RoleAccessTest {
 
     @MockitoBean
     private AssetService assetService;
+
+    @MockitoBean
+    private AssetFileService assetFileService;
 
     @MockitoBean
     private ReportService reportService;
@@ -201,6 +207,21 @@ class RoleAccessTest {
     @EnumSource(Role.class)
     void everyRoleExportsTheAssetList(Role role) throws Exception {
         mockMvc.perform(as(role, get("/api/v1/assets/export"))).andExpect(status().isOk());
+    }
+
+    @ParameterizedTest
+    @EnumSource(Role.class)
+    void onlyOfficersChangeFiles(Role role) throws Exception {
+        boolean officer = role == Role.INSTITUTION_OFFICER;
+        UUID id = UUID.randomUUID();
+        String token = "Bearer " + tokenService.createAccessToken(TestTokens.user(role));
+        mockMvc.perform(multipart("/api/v1/assets/{id}/files", id)
+                        .file(new MockMultipartFile("file", "a.pdf", "application/pdf", "%PDF-1".getBytes()))
+                        .header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(status().is(officer ? 201 : 403));
+        mockMvc.perform(as(role, delete("/api/v1/assets/{id}/files/{file}", id, id)))
+                .andExpect(status().is(officer ? 204 : 403));
+        mockMvc.perform(as(role, get("/api/v1/assets/{id}/files", id))).andExpect(status().isOk());
     }
 
     @Test

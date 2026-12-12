@@ -24,6 +24,7 @@ import com.seanglay.miniassetregister.model.AuditAction;
 import com.seanglay.miniassetregister.model.Currency;
 import com.seanglay.miniassetregister.model.Institution;
 import com.seanglay.miniassetregister.repository.AssetCategoryRepository;
+import com.seanglay.miniassetregister.repository.AssetFileRepository;
 import com.seanglay.miniassetregister.repository.AssetRepository;
 import com.seanglay.miniassetregister.repository.ChangeRequestRepository;
 import com.seanglay.miniassetregister.repository.InstitutionRepository;
@@ -49,6 +50,9 @@ class AssetServiceImplTest {
     private AuditLogService auditLog;
 
     @Mock
+    private AssetFileRepository files;
+
+    @Mock
     private ChangeRequestRepository requests;
 
     @Mock
@@ -68,7 +72,8 @@ class AssetServiceImplTest {
     void setUp() {
         category.setId(UUID.randomUUID());
         service = new AssetServiceImpl(assets, categories, institutions, Mappers.getMapper(AssetMapper.class),
-                requests, auditLog, new ExcelWriter());
+                requests, auditLog, new ExcelWriter(),
+                files);
     }
 
     @Test

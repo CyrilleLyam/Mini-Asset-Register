@@ -336,3 +336,24 @@ databaseChangeLog:
             indexName: idx_audit_logs_created_at
             columns:
               - column: { name: created_at }
+  - changeSet:
+      id: 13-create-asset-files
+      author: seanglay
+      changes:
+        - createTable:
+            tableName: asset_files
+            columns:
+              - column: { name: id, type: uuid, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: asset_id, type: uuid, constraints: { nullable: false, foreignKeyName: fk_asset_files_asset, referencedTableName: assets, referencedColumnNames: id } }
+              - column: { name: file_name, type: varchar(255), constraints: { nullable: false } }
+              - column: { name: file_path, type: varchar(255), constraints: { nullable: false } }
+              - column: { name: file_type, type: varchar(8), constraints: { nullable: false } }
+              - column: { name: size_bytes, type: bigint, constraints: { nullable: false } }
+              - column: { name: uploaded_by, type: uuid, constraints: { nullable: false, foreignKeyName: fk_asset_files_uploaded_by, referencedTableName: users, referencedColumnNames: id } }
+              - column: { name: created_at, type: timestamptz, constraints: { nullable: false } }
+              - column: { name: updated_at, type: timestamptz, constraints: { nullable: false } }
+        - createIndex:
+            tableName: asset_files
+            indexName: idx_asset_files_asset_id
+            columns:
+              - column: { name: asset_id }

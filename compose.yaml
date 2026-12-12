@@ -1,0 +1,38 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${DB_NAME:?copy .env.example to .env}
+      POSTGRES_USER: ${DB_USER:?copy .env.example to .env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?copy .env.example to .env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: seed
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${DB_NAME:?copy .env.example to .env}
+      DB_USER: ${DB_USER:?copy .env.example to .env}
+      DB_PASSWORD: ${DB_PASSWORD:?copy .env.example to .env}
+      JWT_SECRET: ${JWT_SECRET:?copy .env.example to .env}
+      BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:?copy .env.example to .env}
+      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:?copy .env.example to .env}
+      SEED_PASSWORD: ${SEED_PASSWORD:?copy .env.example to .env}
+      APP_FILES_DIRECTORY: /app/uploads
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - uploads:/app/uploads
+
+volumes:
+  db-data:
+  uploads:

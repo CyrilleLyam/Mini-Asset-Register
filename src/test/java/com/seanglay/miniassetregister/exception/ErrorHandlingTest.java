@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.seanglay.miniassetregister.security.SecurityConfig;
 import com.seanglay.miniassetregister.security.TestTokens;
+import com.seanglay.miniassetregister.service.AssetFileService;
 import com.seanglay.miniassetregister.service.AssetService;
 import com.seanglay.miniassetregister.service.AuditLogService;
 import com.seanglay.miniassetregister.service.AuthService;
@@ -57,6 +58,9 @@ class ErrorHandlingTest {
 
     @MockitoBean
     private AssetService assetService;
+
+    @MockitoBean
+    private AssetFileService assetFileService;
 
     @MockitoBean
     private ReportService reportService;
