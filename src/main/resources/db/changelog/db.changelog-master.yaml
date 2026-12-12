@@ -123,3 +123,216 @@ databaseChangeLog:
             tableName: revinfo
             columns:
               - column: { name: changed_by, type: uuid }
+  - changeSet:
+      id: 7-add-user-name-and-status
+      author: seanglay
+      changes:
+        - addColumn:
+            tableName: users
+            columns:
+              - column: { name: name, type: varchar(255) }
+              - column: { name: is_active, type: boolean, defaultValueBoolean: true, constraints: { nullable: false } }
+        - sql:
+            sql: UPDATE users SET name = email
+        - addNotNullConstraint:
+            tableName: users
+            columnName: name
+            columnDataType: varchar(255)
+        - addColumn:
+            schemaName: audit
+            tableName: users_aud
+            columns:
+              - column: { name: name, type: varchar(255) }
+              - column: { name: is_active, type: boolean }
+  - changeSet:
+      id: 8-extend-institutions
+      author: seanglay
+      changes:
+        - renameColumn:
+            tableName: institutions
+            oldColumnName: name
+            newColumnName: name_en
+            columnDataType: varchar(255)
+        - addColumn:
+            tableName: institutions
+            columns:
+              - column: { name: name_kh, type: varchar(255) }
+              - column: { name: type, type: varchar(32), defaultValue: MINISTRY, constraints: { nullable: false } }
+              - column: { name: parent_id, type: uuid, constraints: { foreignKeyName: fk_institutions_parent, referencedTableName: institutions, referencedColumnNames: id } }
+        - sql:
+            sql: UPDATE institutions SET name_kh = name_en
+        - addNotNullConstraint:
+            tableName: institutions
+            columnName: name_kh
+            columnDataType: varchar(255)
+        - dropDefaultValue:
+            tableName: institutions
+            columnName: type
+        - sql:
+            sql: >-
+              ALTER TABLE institutions
+              ADD CONSTRAINT chk_institutions_type CHECK (type IN ('MINISTRY', 'PUBLIC_INSTITUTION', 'PROVINCE'))
+        - createIndex:
+            tableName: institutions
+            indexName: idx_institutions_parent_id
+            columns:
+              - column: { name: parent_id }
+        - renameColumn:
+            schemaName: audit
+            tableName: institutions_aud
+            oldColumnName: name
+            newColumnName: name_en
+            columnDataType: varchar(255)
+        - addColumn:
+            schemaName: audit
+            tableName: institutions_aud
+            columns:
+              - column: { name: name_kh, type: varchar(255) }
+              - column: { name: type, type: varchar(32) }
+              - column: { name: parent_id, type: uuid }
+  - changeSet:
+      id: 9-create-asset-categories
+      author: seanglay
+      changes:
+        - createTable:
+            tableName: asset_categories
+            columns:
+              - column: { name: id, type: uuid, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: name, type: varchar(100), constraints: { nullable: false, unique: true, uniqueConstraintName: uk_asset_categories_name } }
+              - column: { name: depreciation_years, type: int, constraints: { nullable: false } }
+              - column: { name: created_at, type: timestamptz, constraints: { nullable: false } }
+              - column: { name: updated_at, type: timestamptz, constraints: { nullable: false } }
+        - insert:
+            tableName: asset_categories
+            columns:
+              - column: { name: id, value: 0199a000-0000-7000-8000-000000000001 }
+              - column: { name: name, value: Land }
+              - column: { name: depreciation_years, valueNumeric: 0 }
+              - column: { name: created_at, valueComputed: now() }
+              - column: { name: updated_at, valueComputed: now() }
+        - insert:
+            tableName: asset_categories
+            columns:
+              - column: { name: id, value: 0199a000-0000-7000-8000-000000000002 }
+              - column: { name: name, value: Building }
+              - column: { name: depreciation_years, valueNumeric: 20 }
+              - column: { name: created_at, valueComputed: now() }
+              - column: { name: updated_at, valueComputed: now() }
+        - insert:
+            tableName: asset_categories
+            columns:
+              - column: { name: id, value: 0199a000-0000-7000-8000-000000000003 }
+              - column: { name: name, value: Vehicle }
+              - column: { name: depreciation_years, valueNumeric: 5 }
+              - column: { name: created_at, valueComputed: now() }
+              - column: { name: updated_at, valueComputed: now() }
+        - insert:
+            tableName: asset_categories
+            columns:
+              - column: { name: id, value: 0199a000-0000-7000-8000-000000000004 }
+              - column: { name: name, value: Equipment }
+              - column: { name: depreciation_years, valueNumeric: 5 }
+              - column: { name: created_at, valueComputed: now() }
+              - column: { name: updated_at, valueComputed: now() }
+  - changeSet:
+      id: 10-create-assets
+      author: seanglay
+      changes:
+        - createSequence:
+            sequenceName: asset_code_seq
+            startValue: 1
+            incrementBy: 1
+        - createTable:
+            tableName: assets
+            columns:
+              - column: { name: id, type: uuid, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: code, type: varchar(20), constraints: { nullable: false, unique: true, uniqueConstraintName: uk_assets_code } }
+              - column: { name: name, type: varchar(255), constraints: { nullable: false } }
+              - column: { name: category_id, type: uuid, constraints: { nullable: false, foreignKeyName: fk_assets_category, referencedTableName: asset_categories, referencedColumnNames: id } }
+              - column: { name: institution_id, type: uuid, constraints: { nullable: false, foreignKeyName: fk_assets_institution, referencedTableName: institutions, referencedColumnNames: id } }
+              - column: { name: location, type: varchar(255), constraints: { nullable: false } }
+              - column: { name: latitude, type: "numeric(8,6)" }
+              - column: { name: longitude, type: "numeric(9,6)" }
+              - column: { name: acquired_on, type: date, constraints: { nullable: false } }
+              - column: { name: value, type: "numeric(19,2)", constraints: { nullable: false } }
+              - column: { name: currency, type: varchar(3), constraints: { nullable: false } }
+              - column: { name: condition, type: varchar(32), constraints: { nullable: false } }
+              - column: { name: status, type: varchar(32), constraints: { nullable: false } }
+              - column: { name: created_by, type: uuid, constraints: { nullable: false, foreignKeyName: fk_assets_created_by, referencedTableName: users, referencedColumnNames: id } }
+              - column: { name: created_at, type: timestamptz, constraints: { nullable: false } }
+              - column: { name: updated_at, type: timestamptz, constraints: { nullable: false } }
+        - createIndex:
+            tableName: assets
+            indexName: idx_assets_institution_id
+            columns:
+              - column: { name: institution_id }
+        - createIndex:
+            tableName: assets
+            indexName: idx_assets_category_id
+            columns:
+              - column: { name: category_id }
+        - createIndex:
+            tableName: assets
+            indexName: idx_assets_status
+            columns:
+              - column: { name: status }
+  - changeSet:
+      id: 11-create-asset-requests
+      author: seanglay
+      changes:
+        - createTable:
+            tableName: asset_requests
+            columns:
+              - column: { name: id, type: uuid, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: asset_id, type: uuid, constraints: { nullable: false, foreignKeyName: fk_asset_requests_asset, referencedTableName: assets, referencedColumnNames: id } }
+              - column: { name: type, type: varchar(32), constraints: { nullable: false } }
+              - column: { name: disposal_method, type: varchar(32) }
+              - column: { name: from_institution_id, type: uuid, constraints: { nullable: false, foreignKeyName: fk_asset_requests_from, referencedTableName: institutions, referencedColumnNames: id } }
+              - column: { name: to_institution_id, type: uuid, constraints: { foreignKeyName: fk_asset_requests_to, referencedTableName: institutions, referencedColumnNames: id } }
+              - column: { name: reason, type: varchar(1000), constraints: { nullable: false } }
+              - column: { name: status, type: varchar(32), constraints: { nullable: false } }
+              - column: { name: requested_by, type: uuid, constraints: { nullable: false, foreignKeyName: fk_asset_requests_requested_by, referencedTableName: users, referencedColumnNames: id } }
+              - column: { name: reviewed_by, type: uuid, constraints: { foreignKeyName: fk_asset_requests_reviewed_by, referencedTableName: users, referencedColumnNames: id } }
+              - column: { name: review_comment, type: varchar(1000) }
+              - column: { name: reviewed_at, type: timestamptz }
+              - column: { name: created_at, type: timestamptz, constraints: { nullable: false } }
+              - column: { name: updated_at, type: timestamptz, constraints: { nullable: false } }
+        - sql:
+            sql: CREATE UNIQUE INDEX uk_asset_requests_pending ON asset_requests (asset_id) WHERE status = 'PENDING'
+        - createIndex:
+            tableName: asset_requests
+            indexName: idx_asset_requests_asset_id
+            columns:
+              - column: { name: asset_id }
+        - createIndex:
+            tableName: asset_requests
+            indexName: idx_asset_requests_from_institution_id
+            columns:
+              - column: { name: from_institution_id }
+  - changeSet:
+      id: 12-create-audit-logs
+      author: seanglay
+      changes:
+        - createTable:
+            tableName: audit_logs
+            columns:
+              - column: { name: id, type: uuid, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: user_id, type: uuid }
+              - column: { name: action, type: varchar(32), constraints: { nullable: false } }
+              - column: { name: table_name, type: varchar(64), constraints: { nullable: false } }
+              - column: { name: record_id, type: uuid, constraints: { nullable: false } }
+              - column: { name: old_values, type: jsonb }
+              - column: { name: new_values, type: jsonb }
+              - column: { name: created_at, type: timestamptz, constraints: { nullable: false } }
+              - column: { name: updated_at, type: timestamptz, constraints: { nullable: false } }
+        - createIndex:
+            tableName: audit_logs
+            indexName: idx_audit_logs_record
+            columns:
+              - column: { name: table_name }
+              - column: { name: record_id }
+        - createIndex:
+            tableName: audit_logs
+            indexName: idx_audit_logs_created_at
+            columns:
+              - column: { name: created_at }

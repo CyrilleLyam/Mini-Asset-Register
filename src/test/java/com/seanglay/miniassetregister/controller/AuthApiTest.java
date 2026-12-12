@@ -24,7 +24,10 @@ import com.seanglay.miniassetregister.model.User;
 import com.seanglay.miniassetregister.security.SecurityConfig;
 import com.seanglay.miniassetregister.security.TestTokens;
 import com.seanglay.miniassetregister.security.TokenService;
+import com.seanglay.miniassetregister.service.AssetService;
+import com.seanglay.miniassetregister.service.AuditLogService;
 import com.seanglay.miniassetregister.service.AuthService;
+import com.seanglay.miniassetregister.service.ChangeRequestService;
 import com.seanglay.miniassetregister.service.InstitutionService;
 import com.seanglay.miniassetregister.service.UserService;
 import java.time.Instant;
@@ -58,6 +61,15 @@ class AuthApiTest {
 
     @MockitoBean
     private InstitutionService institutionService;
+
+    @MockitoBean
+    private AuditLogService auditLogService;
+
+    @MockitoBean
+    private ChangeRequestService changeRequestService;
+
+    @MockitoBean
+    private AssetService assetService;
 
     @Test
     void loginReturnsTheTokensInSnakeCase() throws Exception {
@@ -178,8 +190,8 @@ class AuthApiTest {
     void meAcceptsTheEncryptedAccessToken() throws Exception {
         User user = TestTokens.user(Role.INSTITUTION_OFFICER);
         String token = tokenService.createAccessToken(user);
-        given(userService.get(user.getId())).willReturn(new UserResponse(user.getId(), user.getEmail(),
-                Role.INSTITUTION_OFFICER, user.getInstitution().getId(), NOW, NOW));
+        given(userService.get(user.getId())).willReturn(new UserResponse(user.getId(), "Alice", user.getEmail(),
+                Role.INSTITUTION_OFFICER, user.getInstitution().getId(), true, NOW, NOW));
 
         mockMvc.perform(get("/api/v1/users/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isOk())

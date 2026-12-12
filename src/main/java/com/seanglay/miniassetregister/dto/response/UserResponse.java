@@ -16,11 +16,15 @@ public class UserResponse {
 
     private UUID id;
 
+    private String name;
+
     private String email;
 
     private Role role;
 
     private UUID institutionId;
+
+    private boolean active;
 
     private Instant createdAt;
 

@@ -15,5 +15,5 @@ public interface UserRepository extends JpaRepository<User, UUID>, RevisionRepos
 
     boolean existsByRole(Role role);
 
-    long countByRole(Role role);
+    long countByRoleAndActiveTrue(Role role);
 }

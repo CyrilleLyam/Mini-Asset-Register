@@ -25,6 +25,9 @@ import org.hibernate.envers.NotAudited;
 @AuditOverride(forClass = BaseEntity.class)
 public class User extends BaseEntity {
 
+    @Column(nullable = false)
+    private String name;
+
     @Column(nullable = false, unique = true)
     private String email;
 
@@ -39,6 +42,9 @@ public class User extends BaseEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "institution_id")
     private Institution institution;
+
+    @Column(name = "is_active", nullable = false)
+    private boolean active = true;
 
     public static String normalizeEmail(String email) {
         return email.trim().toLowerCase(Locale.ROOT);

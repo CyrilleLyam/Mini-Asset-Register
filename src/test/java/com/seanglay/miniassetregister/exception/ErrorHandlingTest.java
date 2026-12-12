@@ -10,7 +10,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.seanglay.miniassetregister.security.SecurityConfig;
 import com.seanglay.miniassetregister.security.TestTokens;
+import com.seanglay.miniassetregister.service.AssetService;
+import com.seanglay.miniassetregister.service.AuditLogService;
 import com.seanglay.miniassetregister.service.AuthService;
+import com.seanglay.miniassetregister.service.ChangeRequestService;
 import com.seanglay.miniassetregister.service.InstitutionService;
 import com.seanglay.miniassetregister.service.UserService;
 import jakarta.servlet.Filter;
@@ -44,6 +47,15 @@ class ErrorHandlingTest {
 
     @MockitoBean
     private UserService userService;
+
+    @MockitoBean
+    private AuditLogService auditLogService;
+
+    @MockitoBean
+    private ChangeRequestService changeRequestService;
+
+    @MockitoBean
+    private AssetService assetService;
 
     @MockitoBean
     private AuthService authService;

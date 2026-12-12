@@ -1,14 +1,19 @@
 package com.seanglay.miniassetregister.security;
 
+import com.seanglay.miniassetregister.dto.response.UserResponse;
+import com.seanglay.miniassetregister.mapper.UserMapper;
+import com.seanglay.miniassetregister.model.AuditAction;
 import com.seanglay.miniassetregister.model.Role;
 import com.seanglay.miniassetregister.model.User;
 import com.seanglay.miniassetregister.repository.UserRepository;
+import com.seanglay.miniassetregister.service.AuditLogService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 @Slf4j
@@ -21,8 +26,11 @@ public class AdminBootstrap implements ApplicationRunner {
     private final UserRepository users;
     private final PasswordEncoder passwordEncoder;
     private final AdminBootstrapProperties properties;
+    private final UserMapper mapper;
+    private final AuditLogService auditLog;
 
     @Override
+    @Transactional
     public void run(ApplicationArguments args) {
         if (users.existsByRole(Role.ADMIN)) {
             return;
@@ -34,10 +42,12 @@ public class AdminBootstrap implements ApplicationRunner {
                     + "BOOTSTRAP_ADMIN_PASSWORD (at least " + MIN_PASSWORD_LENGTH + " characters) to create the first one.");
         }
         User admin = new User();
+        admin.setName("Administrator");
         admin.setEmail(User.normalizeEmail(email));
         admin.setPassword(passwordEncoder.encode(password));
         admin.setRole(Role.ADMIN);
-        users.save(admin);
+        UserResponse created = mapper.toResponse(users.save(admin));
+        auditLog.record(AuditAction.CREATE, "users", created.getId(), null, created);
         log.info("Created the first admin account: {}", admin.getEmail());
     }
 }

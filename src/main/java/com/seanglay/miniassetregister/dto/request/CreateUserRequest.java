@@ -18,6 +18,10 @@ import lombok.Setter;
 public class CreateUserRequest {
 
     @NotBlank
+    @Size(max = 255)
+    private String name;
+
+    @NotBlank
     @Email
     @Size(max = 255)
     private String email;

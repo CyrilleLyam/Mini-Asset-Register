@@ -1,5 +1,6 @@
 package com.seanglay.miniassetregister.dto.response;
 
+import com.seanglay.miniassetregister.model.InstitutionType;
 import java.time.Instant;
 import java.util.UUID;
 import lombok.AllArgsConstructor;
@@ -17,7 +18,13 @@ public class InstitutionResponse {
 
     private String code;
 
-    private String name;
+    private String nameKh;
+
+    private String nameEn;
+
+    private InstitutionType type;
+
+    private UUID parentId;
 
     private Instant createdAt;
 

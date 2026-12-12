@@ -102,6 +102,28 @@ class AuthServiceImplTest {
     }
 
     @Test
+    void loginRejectsADisabledUser() {
+        User user = storedUser(Role.VIEWER);
+        user.setActive(false);
+        given(users.findByEmail("alice@example.com")).willReturn(Optional.of(user));
+
+        assertInvalid(ErrorCode.INVALID_CREDENTIALS,
+                () -> service.login(new LoginRequest("alice@example.com", PASSWORD)));
+        verify(refreshTokens, never()).save(any());
+    }
+
+    @Test
+    void refreshRejectsADisabledUser() {
+        RefreshToken current = refreshToken(null, clock.instant().plusSeconds(60));
+        current.getUser().setActive(false);
+        given(refreshTokens.findByToken("current")).willReturn(Optional.of(current));
+
+        assertInvalid(ErrorCode.INVALID_REFRESH_TOKEN, () -> service.refresh(new RefreshTokenRequest("current")));
+        verify(refreshTokens).revokeFamily(current.getFamilyId(), clock.instant());
+        verify(refreshTokens, never()).save(any());
+    }
+
+    @Test
     void refreshRotatesTheTokenWithinItsFamily() {
         RefreshToken current = refreshToken(null, clock.instant().plusSeconds(60));
         given(refreshTokens.findByToken("current")).willReturn(Optional.of(current));

@@ -10,6 +10,7 @@ import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -48,6 +49,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             WebRequest request) {
         log.warn("Data integrity violation", ex);
         return respond(ex, ErrorCode.CONFLICT, "The request conflicts with existing data", request);
+    }
+
+    @ExceptionHandler(PropertyReferenceException.class)
+    public @Nullable ResponseEntity<Object> handleUnknownSort(PropertyReferenceException ex, WebRequest request) {
+        return respond(ex, ErrorCode.BAD_REQUEST, "Unknown sort property: " + ex.getPropertyName(), request);
     }
 
     @ExceptionHandler(AuthenticationException.class)

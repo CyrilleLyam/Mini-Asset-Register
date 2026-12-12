@@ -44,7 +44,7 @@ public class AuthServiceImpl implements AuthService {
     public TokenResponse login(LoginRequest request) {
         User user = users.findByEmail(User.normalizeEmail(request.getEmail())).orElse(null);
         String hash = user != null ? user.getPassword() : unknownUserHash;
-        if (!passwordEncoder.matches(request.getPassword(), hash) || user == null) {
+        if (!passwordEncoder.matches(request.getPassword(), hash) || user == null || !user.isActive()) {
             throw new GenericException(ErrorCode.INVALID_CREDENTIALS, "Invalid email or password");
         }
         return issueTokens(user, UUID.randomUUID());
@@ -56,7 +56,7 @@ public class AuthServiceImpl implements AuthService {
         RefreshToken current = refreshTokens.findByToken(request.getRefreshToken())
                 .orElseThrow(AuthServiceImpl::invalidRefreshToken);
         Instant now = clock.instant();
-        if (current.getRevokedAt() != null) {
+        if (current.getRevokedAt() != null || !current.getUser().isActive()) {
             refreshTokens.revokeFamily(current.getFamilyId(), now);
             throw invalidRefreshToken();
         }

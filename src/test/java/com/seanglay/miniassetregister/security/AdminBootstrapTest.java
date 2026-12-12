@@ -7,11 +7,14 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
+import com.seanglay.miniassetregister.mapper.UserMapper;
 import com.seanglay.miniassetregister.model.Role;
 import com.seanglay.miniassetregister.model.User;
 import com.seanglay.miniassetregister.repository.UserRepository;
+import com.seanglay.miniassetregister.service.AuditLogService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mapstruct.factory.Mappers;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -20,6 +23,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 @ExtendWith(MockitoExtension.class)
 class AdminBootstrapTest {
+
+    @Mock
+    private AuditLogService auditLog;
 
     @Mock
     private UserRepository users;
@@ -32,6 +38,7 @@ class AdminBootstrapTest {
         properties.setEmail("Admin@Example.com");
         properties.setPassword("correct horse battery");
         given(users.existsByRole(Role.ADMIN)).willReturn(false);
+        given(users.save(any(User.class))).willAnswer(invocation -> invocation.getArgument(0));
 
         run();
 
@@ -63,6 +70,7 @@ class AdminBootstrapTest {
     }
 
     private void run() {
-        new AdminBootstrap(users, passwordEncoder, properties).run(new DefaultApplicationArguments());
+        new AdminBootstrap(users, passwordEncoder, properties, Mappers.getMapper(UserMapper.class), auditLog)
+                .run(new DefaultApplicationArguments());
     }
 }

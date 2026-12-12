@@ -21,6 +21,7 @@ import com.seanglay.miniassetregister.repository.InstitutionRepository;
 import com.seanglay.miniassetregister.repository.UserRepository;
 import com.seanglay.miniassetregister.security.SecurityConfig;
 import com.seanglay.miniassetregister.security.TestTokens;
+import com.seanglay.miniassetregister.service.AuditLogService;
 import com.seanglay.miniassetregister.service.UserService;
 import java.util.Optional;
 import java.util.UUID;
@@ -40,6 +41,9 @@ class UserServiceImplTest {
     private static final String PASSWORD = "correct horse battery";
 
     @Mock
+    private AuditLogService auditLog;
+
+    @Mock
     private UserRepository users;
 
     @Mock
@@ -50,7 +54,8 @@ class UserServiceImplTest {
 
     @BeforeEach
     void setUp() {
-        service = new UserServiceImpl(users, institutions, passwordEncoder, Mappers.getMapper(UserMapper.class));
+        service = new UserServiceImpl(users, institutions, passwordEncoder, Mappers.getMapper(UserMapper.class),
+                auditLog);
     }
 
     @Test
@@ -64,7 +69,7 @@ class UserServiceImplTest {
         });
 
         UserResponse response = service.create(
-                new CreateUserRequest("Officer@Example.com", PASSWORD, Role.INSTITUTION_OFFICER, institution.getId()));
+                new CreateUserRequest("Alice", "Officer@Example.com", PASSWORD, Role.INSTITUTION_OFFICER, institution.getId()));
 
         ArgumentCaptor<User> saved = ArgumentCaptor.forClass(User.class);
         verify(users).save(saved.capture());
@@ -78,14 +83,14 @@ class UserServiceImplTest {
     @Test
     void officersNeedAnInstitution() {
         assertRejected(ErrorCode.VALIDATION_FAILED, () -> service.create(
-                new CreateUserRequest("officer@example.com", PASSWORD, Role.INSTITUTION_OFFICER, null)));
+                new CreateUserRequest("Alice", "officer@example.com", PASSWORD, Role.INSTITUTION_OFFICER, null)));
         verify(users, never()).save(any());
     }
 
     @Test
     void centralRolesHaveNoInstitution() {
         assertRejected(ErrorCode.VALIDATION_FAILED, () -> service.create(
-                new CreateUserRequest("approver@example.com", PASSWORD, Role.APPROVER, UUID.randomUUID())));
+                new CreateUserRequest("Alice", "approver@example.com", PASSWORD, Role.APPROVER, UUID.randomUUID())));
         verify(users, never()).save(any());
     }
 
@@ -95,7 +100,7 @@ class UserServiceImplTest {
         given(institutions.findById(unknown)).willReturn(Optional.empty());
 
         assertRejected(ErrorCode.VALIDATION_FAILED, () -> service.create(
-                new CreateUserRequest("officer@example.com", PASSWORD, Role.INSTITUTION_OFFICER, unknown)));
+                new CreateUserRequest("Alice", "officer@example.com", PASSWORD, Role.INSTITUTION_OFFICER, unknown)));
     }
 
     @Test
@@ -103,7 +108,7 @@ class UserServiceImplTest {
         given(users.existsByEmail("taken@example.com")).willReturn(true);
 
         assertRejected(ErrorCode.CONFLICT,
-                () -> service.create(new CreateUserRequest("Taken@Example.com", PASSWORD, Role.VIEWER, null)));
+                () -> service.create(new CreateUserRequest("Alice", "Taken@Example.com", PASSWORD, Role.VIEWER, null)));
     }
 
     @Test
@@ -112,7 +117,7 @@ class UserServiceImplTest {
         given(users.findById(user.getId())).willReturn(Optional.of(user));
         given(users.saveAndFlush(user)).willReturn(user);
 
-        UserResponse response = service.update(user.getId(), new UpdateUserRequest(Role.APPROVER, null));
+        UserResponse response = service.update(user.getId(), new UpdateUserRequest("Alice", Role.APPROVER, null, true));
 
         assertThat(response.getRole()).isEqualTo(Role.APPROVER);
     }
@@ -121,11 +126,22 @@ class UserServiceImplTest {
     void keepsTheLastAdmin() {
         User admin = TestTokens.user(Role.ADMIN);
         given(users.findById(admin.getId())).willReturn(Optional.of(admin));
-        given(users.countByRole(Role.ADMIN)).willReturn(1L);
+        given(users.countByRoleAndActiveTrue(Role.ADMIN)).willReturn(1L);
 
         assertRejected(ErrorCode.CONFLICT,
-                () -> service.update(admin.getId(), new UpdateUserRequest(Role.VIEWER, null)));
+                () -> service.update(admin.getId(), new UpdateUserRequest("Alice", Role.VIEWER, null, true)));
         assertThat(admin.getRole()).isEqualTo(Role.ADMIN);
+    }
+
+    @Test
+    void keepsTheLastActiveAdminEnabled() {
+        User admin = TestTokens.user(Role.ADMIN);
+        given(users.findById(admin.getId())).willReturn(Optional.of(admin));
+        given(users.countByRoleAndActiveTrue(Role.ADMIN)).willReturn(1L);
+
+        assertRejected(ErrorCode.CONFLICT,
+                () -> service.update(admin.getId(), new UpdateUserRequest("Alice", Role.ADMIN, null, false)));
+        assertThat(admin.isActive()).isTrue();
     }
 
     @Test
