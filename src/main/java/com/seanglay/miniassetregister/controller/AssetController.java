@@ -17,6 +17,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -49,6 +50,17 @@ public class AssetController {
             @AuthenticationPrincipal Jwt jwt) {
         AssetSearchRequest request = new AssetSearchRequest(q, categoryId, institutionId, status);
         return BaseResponse.page(service.search(request, InstitutionScope.of(jwt), pageable));
+    }
+
+    @GetMapping("/export")
+    public ResponseEntity<byte[]> export(
+            @RequestParam(required = false) String q,
+            @RequestParam(name = "category_id", required = false) UUID categoryId,
+            @RequestParam(name = "institution_id", required = false) UUID institutionId,
+            @RequestParam(required = false) AssetStatus status,
+            @AuthenticationPrincipal Jwt jwt) {
+        AssetSearchRequest request = new AssetSearchRequest(q, categoryId, institutionId, status);
+        return ExcelResponse.attachment("assets.xlsx", service.export(request, InstitutionScope.of(jwt)));
     }
 
     @GetMapping("/{id}")

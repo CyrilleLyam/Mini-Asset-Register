@@ -1,0 +1,4 @@
+app:
+  seed:
+    password: ${SEED_PASSWORD}
+    assets: 10000

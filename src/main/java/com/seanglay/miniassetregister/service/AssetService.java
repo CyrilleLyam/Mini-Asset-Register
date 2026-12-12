@@ -17,6 +17,8 @@ public interface AssetService {
 
     Page<AssetResponse> search(AssetSearchRequest request, UUID scope, Pageable pageable);
 
+    byte[] export(AssetSearchRequest request, UUID scope);
+
     AssetResponse create(AssetRequest request, UUID institutionId, UUID userId);
 
     AssetResponse update(UUID id, AssetRequest request, UUID institutionId);

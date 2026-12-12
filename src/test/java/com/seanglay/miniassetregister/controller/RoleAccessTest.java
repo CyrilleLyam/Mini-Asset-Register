@@ -26,6 +26,7 @@ import com.seanglay.miniassetregister.service.AuditLogService;
 import com.seanglay.miniassetregister.service.AuthService;
 import com.seanglay.miniassetregister.service.ChangeRequestService;
 import com.seanglay.miniassetregister.service.InstitutionService;
+import com.seanglay.miniassetregister.service.ReportService;
 import com.seanglay.miniassetregister.service.UserService;
 import java.time.Instant;
 import java.util.List;
@@ -86,6 +87,9 @@ class RoleAccessTest {
     private AssetService assetService;
 
     @MockitoBean
+    private ReportService reportService;
+
+    @MockitoBean
     private AuthService authService;
 
     @BeforeEach
@@ -101,6 +105,8 @@ class RoleAccessTest {
                 .willReturn(new PageImpl<>(List.of(), PageRequest.of(0, 20), 0));
         given(auditLogService.search(any(), any()))
                 .willReturn(new PageImpl<>(List.of(), PageRequest.of(0, 20), 0));
+        given(assetService.export(any(), any())).willReturn(new byte[0]);
+        given(reportService.exportDashboard(any())).willReturn(new byte[0]);
         given(institutionService.list(any()))
                 .willReturn(new PageImpl<>(List.of(institution), PageRequest.of(0, 20), 1));
         given(institutionService.create(any())).willReturn(institution);
@@ -181,6 +187,20 @@ class RoleAccessTest {
     void onlyAdminsAndViewersReadTheAuditLog(Role role) throws Exception {
         int expected = role == Role.ADMIN || role == Role.VIEWER ? 200 : 403;
         mockMvc.perform(as(role, get("/api/v1/audit-logs"))).andExpect(status().is(expected));
+    }
+
+    @ParameterizedTest
+    @EnumSource(Role.class)
+    void onlyAdminsAndOfficersReadReports(Role role) throws Exception {
+        int expected = role == Role.ADMIN || role == Role.INSTITUTION_OFFICER ? 200 : 403;
+        mockMvc.perform(as(role, get("/api/v1/reports/dashboard"))).andExpect(status().is(expected));
+        mockMvc.perform(as(role, get("/api/v1/reports/dashboard/export"))).andExpect(status().is(expected));
+    }
+
+    @ParameterizedTest
+    @EnumSource(Role.class)
+    void everyRoleExportsTheAssetList(Role role) throws Exception {
+        mockMvc.perform(as(role, get("/api/v1/assets/export"))).andExpect(status().isOk());
     }
 
     @Test

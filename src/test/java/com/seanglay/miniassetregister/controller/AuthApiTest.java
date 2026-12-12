@@ -29,6 +29,7 @@ import com.seanglay.miniassetregister.service.AuditLogService;
 import com.seanglay.miniassetregister.service.AuthService;
 import com.seanglay.miniassetregister.service.ChangeRequestService;
 import com.seanglay.miniassetregister.service.InstitutionService;
+import com.seanglay.miniassetregister.service.ReportService;
 import com.seanglay.miniassetregister.service.UserService;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
@@ -70,6 +71,9 @@ class AuthApiTest {
 
     @MockitoBean
     private AssetService assetService;
+
+    @MockitoBean
+    private ReportService reportService;
 
     @Test
     void loginReturnsTheTokensInSnakeCase() throws Exception {

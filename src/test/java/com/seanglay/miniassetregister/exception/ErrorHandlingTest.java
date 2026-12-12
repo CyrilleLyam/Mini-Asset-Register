@@ -15,6 +15,7 @@ import com.seanglay.miniassetregister.service.AuditLogService;
 import com.seanglay.miniassetregister.service.AuthService;
 import com.seanglay.miniassetregister.service.ChangeRequestService;
 import com.seanglay.miniassetregister.service.InstitutionService;
+import com.seanglay.miniassetregister.service.ReportService;
 import com.seanglay.miniassetregister.service.UserService;
 import jakarta.servlet.Filter;
 import jakarta.servlet.RequestDispatcher;
@@ -56,6 +57,9 @@ class ErrorHandlingTest {
 
     @MockitoBean
     private AssetService assetService;
+
+    @MockitoBean
+    private ReportService reportService;
 
     @MockitoBean
     private AuthService authService;

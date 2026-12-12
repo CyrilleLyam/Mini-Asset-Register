@@ -7,6 +7,8 @@ import com.seanglay.miniassetregister.dto.response.AssetResponse;
 import com.seanglay.miniassetregister.exception.ErrorCode;
 import com.seanglay.miniassetregister.exception.GenericException;
 import com.seanglay.miniassetregister.exception.ResourceNotFoundException;
+import com.seanglay.miniassetregister.export.ExcelWriter;
+import com.seanglay.miniassetregister.export.Sheet;
 import com.seanglay.miniassetregister.mapper.AssetMapper;
 import com.seanglay.miniassetregister.model.Asset;
 import com.seanglay.miniassetregister.model.AssetCategory;
@@ -19,6 +21,7 @@ import com.seanglay.miniassetregister.repository.ChangeRequestRepository;
 import com.seanglay.miniassetregister.repository.InstitutionRepository;
 import com.seanglay.miniassetregister.service.AssetService;
 import com.seanglay.miniassetregister.service.AuditLogService;
+import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -35,6 +38,9 @@ import org.springframework.transaction.annotation.Transactional;
 public class AssetServiceImpl implements AssetService {
 
     private static final String TABLE = "assets";
+    private static final List<String> HEADERS = List.of("Code", "Name", "Category", "Institution",
+            "Institution (Khmer)", "Location", "Acquired on", "Value", "Currency", "Condition", "Status", "Latitude",
+            "Longitude");
 
     private final AssetRepository assets;
     private final AssetCategoryRepository categories;
@@ -42,6 +48,7 @@ public class AssetServiceImpl implements AssetService {
     private final AssetMapper mapper;
     private final ChangeRequestRepository requests;
     private final AuditLogService auditLog;
+    private final ExcelWriter excel;
 
     @Override
     public List<AssetCategoryResponse> categories() {
@@ -55,13 +62,15 @@ public class AssetServiceImpl implements AssetService {
 
     @Override
     public Page<AssetResponse> search(AssetSearchRequest request, UUID scope, Pageable pageable) {
-        Specification<Asset> filter = Specification.allOf(
-                AssetSpecifications.ownedBy(scope),
-                AssetSpecifications.ownedBy(request.getInstitutionId()),
-                AssetSpecifications.inCategory(request.getCategoryId()),
-                AssetSpecifications.withStatus(request.getStatus()),
-                AssetSpecifications.codeOrNameContains(request.getQ()));
-        return assets.findAll(filter, pageable).map(mapper::toResponse);
+        return assets.findAll(filter(request, scope), pageable).map(mapper::toResponse);
+    }
+
+    @Override
+    public byte[] export(AssetSearchRequest request, UUID scope) {
+        List<List<Object>> rows = assets.findAll(filter(request, scope), Sort.by("code")).stream()
+                .map(AssetServiceImpl::row)
+                .toList();
+        return excel.write(List.of(new Sheet("Assets", HEADERS, rows)));
     }
 
     @Override
@@ -98,6 +107,22 @@ public class AssetServiceImpl implements AssetService {
         AssetResponse before = mapper.toResponse(asset);
         assets.delete(asset);
         auditLog.record(AuditAction.DELETE, TABLE, id, before, null);
+    }
+
+    private static Specification<Asset> filter(AssetSearchRequest request, UUID scope) {
+        return Specification.allOf(
+                AssetSpecifications.ownedBy(scope),
+                AssetSpecifications.ownedBy(request.getInstitutionId()),
+                AssetSpecifications.inCategory(request.getCategoryId()),
+                AssetSpecifications.withStatus(request.getStatus()),
+                AssetSpecifications.codeOrNameContains(request.getQ()));
+    }
+
+    private static List<Object> row(Asset asset) {
+        return Arrays.asList(asset.getCode(), asset.getName(), asset.getCategory().getName(),
+                asset.getInstitution().getNameEn(), asset.getInstitution().getNameKh(), asset.getLocation(),
+                asset.getAcquiredOn(), asset.getValue(), asset.getCurrency(), asset.getCondition(), asset.getStatus(),
+                asset.getLatitude(), asset.getLongitude());
     }
 
     private void apply(Asset asset, AssetRequest request) {

@@ -14,6 +14,7 @@ import com.seanglay.miniassetregister.dto.response.AssetResponse;
 import com.seanglay.miniassetregister.exception.ErrorCode;
 import com.seanglay.miniassetregister.exception.GenericException;
 import com.seanglay.miniassetregister.exception.ResourceNotFoundException;
+import com.seanglay.miniassetregister.export.ExcelWriter;
 import com.seanglay.miniassetregister.mapper.AssetMapper;
 import com.seanglay.miniassetregister.model.Asset;
 import com.seanglay.miniassetregister.model.AssetCategory;
@@ -67,7 +68,7 @@ class AssetServiceImplTest {
     void setUp() {
         category.setId(UUID.randomUUID());
         service = new AssetServiceImpl(assets, categories, institutions, Mappers.getMapper(AssetMapper.class),
-                requests, auditLog);
+                requests, auditLog, new ExcelWriter());
     }
 
     @Test
