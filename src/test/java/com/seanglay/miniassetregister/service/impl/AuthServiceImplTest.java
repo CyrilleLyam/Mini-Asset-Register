@@ -12,13 +12,11 @@ import static org.mockito.Mockito.verify;
 
 import com.seanglay.miniassetregister.dto.request.LoginRequest;
 import com.seanglay.miniassetregister.dto.request.RefreshTokenRequest;
-import com.seanglay.miniassetregister.dto.request.RegisterRequest;
 import com.seanglay.miniassetregister.dto.response.TokenResponse;
-import com.seanglay.miniassetregister.dto.response.UserResponse;
 import com.seanglay.miniassetregister.exception.ErrorCode;
 import com.seanglay.miniassetregister.exception.GenericException;
-import com.seanglay.miniassetregister.mapper.UserMapper;
 import com.seanglay.miniassetregister.model.RefreshToken;
+import com.seanglay.miniassetregister.model.Role;
 import com.seanglay.miniassetregister.model.User;
 import com.seanglay.miniassetregister.repository.RefreshTokenRepository;
 import com.seanglay.miniassetregister.repository.UserRepository;
@@ -35,11 +33,11 @@ import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mapstruct.factory.Mappers;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 
 @ExtendWith(MockitoExtension.class)
@@ -60,48 +58,20 @@ class AuthServiceImplTest {
 
     @BeforeEach
     void setUp() {
-        service = new AuthServiceImpl(users, refreshTokens, passwordEncoder, TestTokens.tokenService(),
-                Mappers.getMapper(UserMapper.class), clock);
-    }
-
-    @Test
-    void registerStoresArgon2idHashAndLowerCasedEmail() {
-        given(users.save(any(User.class))).willAnswer(invocation -> {
-            User user = invocation.getArgument(0);
-            user.setId(UUID.randomUUID());
-            return user;
-        });
-
-        UserResponse response = service.register(new RegisterRequest("Alice@Example.com", PASSWORD));
-
-        ArgumentCaptor<User> saved = ArgumentCaptor.forClass(User.class);
-        verify(users).save(saved.capture());
-        assertThat(saved.getValue().getEmail()).isEqualTo("alice@example.com");
-        assertThat(saved.getValue().getPassword())
-                .startsWith("$argon2id$v=19$m=19456,t=2,p=1$")
-                .doesNotContain(PASSWORD);
-        assertThat(passwordEncoder.matches(PASSWORD, saved.getValue().getPassword())).isTrue();
-        assertThat(response.getEmail()).isEqualTo("alice@example.com");
-    }
-
-    @Test
-    void registerRejectsEmailThatIsTakenInAnyCase() {
-        given(users.existsByEmail("alice@example.com")).willReturn(true);
-
-        assertThatThrownBy(() -> service.register(new RegisterRequest("ALICE@example.com", PASSWORD)))
-                .isInstanceOfSatisfying(GenericException.class,
-                        ex -> assertThat(ex.getErrorCode()).isEqualTo(ErrorCode.CONFLICT));
-        verify(users, never()).save(any());
+        service = new AuthServiceImpl(users, refreshTokens, passwordEncoder, TestTokens.tokenService(), clock);
     }
 
     @Test
     void loginIssuesAccessAndRefreshTokens() {
-        User user = storedUser();
+        User user = storedUser(Role.INSTITUTION_OFFICER);
         given(users.findByEmail("alice@example.com")).willReturn(Optional.of(user));
 
         TokenResponse tokens = service.login(new LoginRequest("Alice@Example.com", PASSWORD));
 
-        assertThat(decoder.decode(tokens.getAccessToken()).getSubject()).isEqualTo(user.getId().toString());
+        Jwt jwt = decoder.decode(tokens.getAccessToken());
+        assertThat(jwt.getSubject()).isEqualTo(user.getId().toString());
+        assertThat(jwt.getClaimAsString("role")).isEqualTo("INSTITUTION_OFFICER");
+        assertThat(jwt.getClaimAsString("institution_id")).isEqualTo(user.getInstitution().getId().toString());
         assertThat(tokens.getTokenType()).isEqualTo("Bearer");
         assertThat(tokens.getExpiresIn()).isEqualTo(900);
         assertThat(tokens.getRefreshExpiresIn()).isEqualTo(604800);
@@ -114,7 +84,7 @@ class AuthServiceImplTest {
 
     @Test
     void loginRejectsWrongPassword() {
-        User user = storedUser();
+        User user = storedUser(Role.VIEWER);
         given(users.findByEmail("alice@example.com")).willReturn(Optional.of(user));
 
         assertInvalid(ErrorCode.INVALID_CREDENTIALS,
@@ -182,8 +152,8 @@ class AuthServiceImplTest {
         verify(refreshTokens).revokeFamily(current.getFamilyId(), clock.instant());
     }
 
-    private User storedUser() {
-        User user = TestTokens.user();
+    private User storedUser(Role role) {
+        User user = TestTokens.user(role);
         user.setPassword(passwordEncoder.encode(PASSWORD));
         return user;
     }

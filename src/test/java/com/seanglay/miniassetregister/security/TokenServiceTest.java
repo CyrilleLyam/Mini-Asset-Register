@@ -12,6 +12,7 @@ import com.nimbusds.jose.JWSHeader;
 import com.nimbusds.jose.crypto.MACSigner;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
+import com.seanglay.miniassetregister.model.Role;
 import com.seanglay.miniassetregister.model.User;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
@@ -49,6 +50,19 @@ class TokenServiceTest {
         assertThat(jwt.getClaimAsString("email")).isEqualTo(user.getEmail());
         assertThat(jwt.getClaimAsString("iss")).isEqualTo(TestTokens.ISSUER);
         assertThat(Duration.between(jwt.getIssuedAt(), jwt.getExpiresAt())).isEqualTo(Duration.ofMinutes(15));
+    }
+
+    @Test
+    void carriesTheRoleAndTheOfficersInstitution() {
+        User officer = TestTokens.user(Role.INSTITUTION_OFFICER);
+
+        Jwt officerJwt = decoder.decode(TestTokens.tokenService().createAccessToken(officer));
+        Jwt viewerJwt = decoder.decode(TestTokens.tokenService().createAccessToken(TestTokens.user(Role.VIEWER)));
+
+        assertThat(officerJwt.getClaimAsString("role")).isEqualTo("INSTITUTION_OFFICER");
+        assertThat(officerJwt.getClaimAsString("institution_id")).isEqualTo(officer.getInstitution().getId().toString());
+        assertThat(viewerJwt.getClaimAsString("role")).isEqualTo("VIEWER");
+        assertThat(viewerJwt.hasClaim("institution_id")).isFalse();
     }
 
     @Test

@@ -2,10 +2,8 @@ package com.seanglay.miniassetregister.controller;
 
 import com.seanglay.miniassetregister.dto.request.LoginRequest;
 import com.seanglay.miniassetregister.dto.request.RefreshTokenRequest;
-import com.seanglay.miniassetregister.dto.request.RegisterRequest;
 import com.seanglay.miniassetregister.dto.response.BaseResponse;
 import com.seanglay.miniassetregister.dto.response.TokenResponse;
-import com.seanglay.miniassetregister.dto.response.UserResponse;
 import com.seanglay.miniassetregister.service.AuthService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -22,12 +20,6 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     private final AuthService service;
-
-    @PostMapping("/register")
-    @ResponseStatus(HttpStatus.CREATED)
-    public BaseResponse<UserResponse> register(@Valid @RequestBody RegisterRequest request) {
-        return BaseResponse.ok(service.register(request));
-    }
 
     @PostMapping("/login")
     public BaseResponse<TokenResponse> login(@Valid @RequestBody LoginRequest request) {

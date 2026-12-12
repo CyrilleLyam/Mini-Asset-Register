@@ -63,3 +63,63 @@ databaseChangeLog:
               - column: { name: email, type: varchar(255) }
               - column: { name: created_at, type: timestamptz }
               - column: { name: updated_at, type: timestamptz }
+  - changeSet:
+      id: 4-create-institutions
+      author: seanglay
+      changes:
+        - createTable:
+            tableName: institutions
+            columns:
+              - column: { name: id, type: uuid, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: code, type: varchar(50), constraints: { nullable: false, unique: true, uniqueConstraintName: uk_institutions_code } }
+              - column: { name: name, type: varchar(255), constraints: { nullable: false } }
+              - column: { name: created_at, type: timestamptz, constraints: { nullable: false } }
+              - column: { name: updated_at, type: timestamptz, constraints: { nullable: false } }
+        - createTable:
+            schemaName: audit
+            tableName: institutions_aud
+            columns:
+              - column: { name: id, type: uuid, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: rev, type: bigint, constraints: { primaryKey: true, nullable: false, foreignKeyName: fk_institutions_aud_revinfo, referencedTableSchemaName: audit, referencedTableName: revinfo, referencedColumnNames: rev } }
+              - column: { name: revtype, type: smallint }
+              - column: { name: code, type: varchar(50) }
+              - column: { name: name, type: varchar(255) }
+              - column: { name: created_at, type: timestamptz }
+              - column: { name: updated_at, type: timestamptz }
+  - changeSet:
+      id: 5-add-user-roles
+      author: seanglay
+      changes:
+        - addColumn:
+            tableName: users
+            columns:
+              - column: { name: role, type: varchar(32), defaultValue: VIEWER, constraints: { nullable: false } }
+              - column: { name: institution_id, type: uuid, constraints: { foreignKeyName: fk_users_institution, referencedTableName: institutions, referencedColumnNames: id } }
+        - dropDefaultValue:
+            tableName: users
+            columnName: role
+        - sql:
+            sql: >-
+              ALTER TABLE users
+              ADD CONSTRAINT chk_users_role CHECK (role IN ('ADMIN', 'APPROVER', 'INSTITUTION_OFFICER', 'VIEWER')),
+              ADD CONSTRAINT chk_users_institution CHECK ((role = 'INSTITUTION_OFFICER') = (institution_id IS NOT NULL))
+        - createIndex:
+            tableName: users
+            indexName: idx_users_institution_id
+            columns:
+              - column: { name: institution_id }
+        - addColumn:
+            schemaName: audit
+            tableName: users_aud
+            columns:
+              - column: { name: role, type: varchar(32) }
+              - column: { name: institution_id, type: uuid }
+  - changeSet:
+      id: 6-add-revision-author
+      author: seanglay
+      changes:
+        - addColumn:
+            schemaName: audit
+            tableName: revinfo
+            columns:
+              - column: { name: changed_by, type: uuid }

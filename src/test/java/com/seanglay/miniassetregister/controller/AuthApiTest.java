@@ -19,14 +19,15 @@ import com.seanglay.miniassetregister.dto.response.TokenResponse;
 import com.seanglay.miniassetregister.dto.response.UserResponse;
 import com.seanglay.miniassetregister.exception.ErrorCode;
 import com.seanglay.miniassetregister.exception.GenericException;
+import com.seanglay.miniassetregister.model.Role;
 import com.seanglay.miniassetregister.model.User;
 import com.seanglay.miniassetregister.security.SecurityConfig;
 import com.seanglay.miniassetregister.security.TestTokens;
 import com.seanglay.miniassetregister.security.TokenService;
 import com.seanglay.miniassetregister.service.AuthService;
+import com.seanglay.miniassetregister.service.InstitutionService;
 import com.seanglay.miniassetregister.service.UserService;
 import java.time.Instant;
-import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -55,33 +56,8 @@ class AuthApiTest {
     @MockitoBean
     private UserService userService;
 
-    @Test
-    void registerIsPublicAndWrapsTheUser() throws Exception {
-        UUID id = UUID.randomUUID();
-        given(authService.register(any())).willReturn(new UserResponse(id, "alice@example.com", NOW, NOW));
-
-        mockMvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON).content("""
-                        {"email":"alice@example.com","password":"correct horse battery"}"""))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.error").value(false))
-                .andExpect(jsonPath("$.data.id").value(id.toString()))
-                .andExpect(jsonPath("$.data.email").value("alice@example.com"))
-                .andExpect(jsonPath("$.data.created_at").value("2026-12-11T00:00:00Z"))
-                .andExpect(jsonPath("$.data.password").doesNotExist())
-                .andExpect(jsonPath("$.pagination").doesNotExist());
-    }
-
-    @Test
-    void registerValidatesEmailAndPassword() throws Exception {
-        mockMvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON).content("""
-                        {"email":"not-an-email","password":"short"}"""))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.error").value(true))
-                .andExpect(jsonPath("$.data.code").value("VALIDATION_FAILED"))
-                .andExpect(jsonPath("$.data.errors.email").exists())
-                .andExpect(jsonPath("$.data.errors.password").exists());
-        verifyNoInteractions(authService);
-    }
+    @MockitoBean
+    private InstitutionService institutionService;
 
     @Test
     void loginReturnsTheTokensInSnakeCase() throws Exception {
@@ -99,6 +75,18 @@ class AuthApiTest {
     }
 
     @Test
+    void loginValidatesTheBody() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON).content("""
+                        {"email":"not-an-email","password":""}"""))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value(true))
+                .andExpect(jsonPath("$.data.code").value("VALIDATION_FAILED"))
+                .andExpect(jsonPath("$.data.errors.email").exists())
+                .andExpect(jsonPath("$.data.errors.password").exists());
+        verifyNoInteractions(authService);
+    }
+
+    @Test
     void loginFailureIsInvalidCredentials() throws Exception {
         given(authService.login(any()))
                 .willThrow(new GenericException(ErrorCode.INVALID_CREDENTIALS, "Invalid email or password"));
@@ -109,6 +97,13 @@ class AuthApiTest {
                 .andExpect(jsonPath("$.error").value(true))
                 .andExpect(jsonPath("$.data.code").value("INVALID_CREDENTIALS"))
                 .andExpect(jsonPath("$.data.detail").value("Invalid email or password"));
+    }
+
+    @Test
+    void selfRegistrationIsGone() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON).content("""
+                        {"email":"alice@example.com","password":"correct horse battery"}"""))
+                .andExpect(status().isNotFound());
     }
 
     @Test
@@ -181,14 +176,18 @@ class AuthApiTest {
 
     @Test
     void meAcceptsTheEncryptedAccessToken() throws Exception {
-        User user = TestTokens.user();
+        User user = TestTokens.user(Role.INSTITUTION_OFFICER);
         String token = tokenService.createAccessToken(user);
-        given(userService.get(user.getId())).willReturn(new UserResponse(user.getId(), user.getEmail(), NOW, NOW));
+        given(userService.get(user.getId())).willReturn(new UserResponse(user.getId(), user.getEmail(),
+                Role.INSTITUTION_OFFICER, user.getInstitution().getId(), NOW, NOW));
 
         mockMvc.perform(get("/api/v1/users/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.error").value(false))
                 .andExpect(jsonPath("$.data.id").value(user.getId().toString()))
-                .andExpect(jsonPath("$.data.email").value(user.getEmail()));
+                .andExpect(jsonPath("$.data.role").value("INSTITUTION_OFFICER"))
+                .andExpect(jsonPath("$.data.institution_id").value(user.getInstitution().getId().toString()))
+                .andExpect(jsonPath("$.data.created_at").value("2026-12-11T00:00:00Z"))
+                .andExpect(jsonPath("$.data.password").doesNotExist());
     }
 }

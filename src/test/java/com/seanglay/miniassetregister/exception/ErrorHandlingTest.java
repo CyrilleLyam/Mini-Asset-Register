@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.seanglay.miniassetregister.security.SecurityConfig;
 import com.seanglay.miniassetregister.security.TestTokens;
 import com.seanglay.miniassetregister.service.AuthService;
+import com.seanglay.miniassetregister.service.InstitutionService;
 import com.seanglay.miniassetregister.service.UserService;
 import jakarta.servlet.Filter;
 import jakarta.servlet.RequestDispatcher;
@@ -46,6 +47,9 @@ class ErrorHandlingTest {
 
     @MockitoBean
     private AuthService authService;
+
+    @MockitoBean
+    private InstitutionService institutionService;
 
     @Test
     void mapsBaseExceptionToItsErrorCode() throws Exception {

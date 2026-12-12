@@ -1,5 +1,6 @@
 package com.seanglay.miniassetregister.repository;
 
+import com.seanglay.miniassetregister.model.Role;
 import com.seanglay.miniassetregister.model.User;
 import java.util.Optional;
 import java.util.UUID;
@@ -11,4 +12,8 @@ public interface UserRepository extends JpaRepository<User, UUID>, RevisionRepos
     Optional<User> findByEmail(String email);
 
     boolean existsByEmail(String email);
+
+    boolean existsByRole(Role role);
+
+    long countByRole(Role role);
 }

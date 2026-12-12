@@ -1,5 +1,7 @@
 package com.seanglay.miniassetregister.security;
 
+import com.seanglay.miniassetregister.model.Institution;
+import com.seanglay.miniassetregister.model.Role;
 import com.seanglay.miniassetregister.model.User;
 import java.time.Clock;
 import java.time.Duration;
@@ -32,9 +34,25 @@ public final class TestTokens {
     }
 
     public static User user() {
+        return user(Role.VIEWER);
+    }
+
+    public static User user(Role role) {
         User user = new User();
         user.setId(UUID.randomUUID());
         user.setEmail("alice@example.com");
+        user.setRole(role);
+        if (role.belongsToInstitution()) {
+            user.setInstitution(institution());
+        }
         return user;
+    }
+
+    public static Institution institution() {
+        Institution institution = new Institution();
+        institution.setId(UUID.randomUUID());
+        institution.setCode("MOE");
+        institution.setName("Ministry of Education");
+        return institution;
     }
 }

@@ -23,6 +23,8 @@ public class TokenService {
 
     static final JWEAlgorithm ALGORITHM = JWEAlgorithm.DIR;
     static final EncryptionMethod ENCRYPTION = EncryptionMethod.A256GCM;
+    static final String ROLE_CLAIM = "role";
+    static final String INSTITUTION_CLAIM = "institution_id";
     private static final JWEHeader HEADER = new JWEHeader.Builder(ALGORITHM, ENCRYPTION)
             .type(JOSEObjectType.JWT)
             .build();
@@ -45,15 +47,18 @@ public class TokenService {
 
     public String createAccessToken(User user) {
         Instant now = clock.instant();
-        JWTClaimsSet claims = new JWTClaimsSet.Builder()
+        JWTClaimsSet.Builder claims = new JWTClaimsSet.Builder()
                 .issuer(properties.getIssuer())
                 .subject(user.getId().toString())
                 .claim("email", user.getEmail())
+                .claim(ROLE_CLAIM, user.getRole().name())
                 .issueTime(Date.from(now))
                 .expirationTime(Date.from(now.plus(properties.getAccessTtl())))
-                .jwtID(UUID.randomUUID().toString())
-                .build();
-        EncryptedJWT jwt = new EncryptedJWT(HEADER, claims);
+                .jwtID(UUID.randomUUID().toString());
+        if (user.getInstitution() != null) {
+            claims.claim(INSTITUTION_CLAIM, user.getInstitution().getId().toString());
+        }
+        EncryptedJWT jwt = new EncryptedJWT(HEADER, claims.build());
         try {
             jwt.encrypt(encrypter);
         } catch (JOSEException ex) {

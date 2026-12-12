@@ -1,5 +1,6 @@
 package com.seanglay.miniassetregister.dto.response;
 
+import com.seanglay.miniassetregister.model.Role;
 import java.time.Instant;
 import java.util.UUID;
 import lombok.AllArgsConstructor;
@@ -16,6 +17,10 @@ public class UserResponse {
     private UUID id;
 
     private String email;
+
+    private Role role;
+
+    private UUID institutionId;
 
     private Instant createdAt;
 
